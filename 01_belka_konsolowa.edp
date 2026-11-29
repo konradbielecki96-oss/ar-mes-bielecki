@@ -1,0 +1,107 @@
+// =====================================================================
+//  01_belka_konsolowa.edp
+//  Laboratorium rzeczywistosci wirtualnej i rozszerzonej - czesc II
+//
+//  Belka wspornikowa (domyslnie 100 x 10 x 10 mm, stal), utwierdzona na
+//  scianie x = 0, obciazona sila F skierowana w dol (-z) na wolnym koncu.
+//  Liniowa sprezystosc 3D, elementy czworoscienne P1.
+//  Wynik: przemieszczenia u oraz naprezenie zredukowane von Misesa sigma_vm,
+//  zapisane do pliku .vtu, ktory otwierasz w ParaView.
+//
+//  Jednostki: mm, N, MPa
+//  Uruchomienie: dwuklik na uruchom_FreeFEM.bat
+//                albo w terminalu:  FreeFem++ -nw 01_belka_konsolowa.edp
+// =====================================================================
+
+// =========== PARAMETRY - tylko ten blok wolno Ci zmieniac ============
+real L  = 100.0;      // dlugosc belki [mm]
+real B  = 10.0;       // szerokosc (y) [mm]
+real H  = 10.0;       // wysokosc (z) [mm]
+real F  = 500.0;      // sila na wolnym koncu [N], kierunek w dol
+real E  = 210000.0;   // modul Younga [MPa]   (stal 210000, aluminium 70000)
+real nu = 0.3;        // wspolczynnik Poissona (stal 0.30, aluminium 0.33)
+string plik = "belka_konsolowa.vtu";   // nazwa pliku wynikowego
+// ====================================================================
+// Przy zmianie parametrow ZMIEN TEZ NAZWE PLIKU (np. "belka_F1000.vtu"),
+// zeby nie nadpisac wyniku podstawowego.
+
+load "msh3"     // generator siatki 3D (funkcja cube)
+load "iovtk"    // zapis do formatu VTK/VTU (funkcja savevtk)
+
+// ---------- 1. Siatka ----------
+int nx = 60, ny = 10, nz = 10;   // podzial siatki wzdluz x, y, z (nie zmieniaj)
+
+// Etykiety scian prostopadloscianu. Domyslna kolejnosc scian w funkcji cube:
+//   y=0, x=L, y=B, x=0, z=0, z=H  -> nadajemy im czytelne numery:
+//   1: x = 0 (utwierdzenie)   2: x = L (wolny koniec, obciazenie)
+//   3: y = 0                   4: y = B
+//   5: z = 0                   6: z = H
+int[int] lab = [3, 2, 4, 1, 5, 6];
+mesh3 Th = cube(nx, ny, nz, [x*L, y*B, z*H], label = lab);
+
+cout << "----------------------------------------------------------" << endl;
+cout << "Belka " << L << " x " << B << " x " << H << " mm, F = " << F << " N, E = " << E << " MPa" << endl;
+cout << "Siatka: " << Th.nv << " wezlow, " << Th.nt << " elementow (czworoscianow)" << endl;
+
+// ---------- 2. Material ----------
+real lambda = E*nu/((1+nu)*(1-2*nu));   // stale Lamego
+real mu     = E/(2*(1+nu));
+
+// ---------- 3. Obciazenie ----------
+real tz = -F/(B*H);   // sila rozlozona rownomiernie na scianie x = L [MPa]
+
+// ---------- 4. Przestrzenie elementow skonczonych ----------
+fespace Vh(Th, [P1, P1, P1]);  // wektor przemieszczen
+fespace Sh(Th, P1);            // pola skalarne w wezlach
+fespace Ph(Th, P0);            // pola stale na elemencie
+
+Vh [ux, uy, uz], [vx, vy, vz];
+
+// odksztalcenia (notacja skrocona)
+macro epsilon(ux, uy, uz) [dx(ux), dy(uy), dz(uz),
+                           (dz(uy) + dy(uz)), (dz(ux) + dx(uz)), (dy(ux) + dx(uy))] // EOM
+macro div(ux, uy, uz) (dx(ux) + dy(uy) + dz(uz)) // EOM
+
+// ---------- 5. Rownanie rownowagi (slaba postac) ----------
+solve Elast([ux, uy, uz], [vx, vy, vz], solver = sparsesolver)
+    = int3d(Th)(
+          lambda * div(ux, uy, uz) * div(vx, vy, vz)
+        + 2.0*mu * (  epsilon(ux, uy, uz)[0]*epsilon(vx, vy, vz)[0]
+                    + epsilon(ux, uy, uz)[1]*epsilon(vx, vy, vz)[1]
+                    + epsilon(ux, uy, uz)[2]*epsilon(vx, vy, vz)[2]
+                    + 0.5*( epsilon(ux, uy, uz)[3]*epsilon(vx, vy, vz)[3]
+                          + epsilon(ux, uy, uz)[4]*epsilon(vx, vy, vz)[4]
+                          + epsilon(ux, uy, uz)[5]*epsilon(vx, vy, vz)[5] ) )
+      )
+    - int2d(Th, 2)( tz * vz )                       // obciazenie na wolnym koncu
+    + on(1, ux = 0, uy = 0, uz = 0);                // utwierdzenie
+
+// ---------- 6. Naprezenia i naprezenie von Misesa ----------
+Ph sxx = lambda*div(ux, uy, uz) + 2*mu*dx(ux);
+Ph syy = lambda*div(ux, uy, uz) + 2*mu*dy(uy);
+Ph szz = lambda*div(ux, uy, uz) + 2*mu*dz(uz);
+Ph sxy = mu*(dy(ux) + dx(uy));
+Ph syz = mu*(dz(uy) + dy(uz));
+Ph sxz = mu*(dz(ux) + dx(uz));
+
+Ph vm0 = sqrt( 0.5*( (sxx-syy)^2 + (syy-szz)^2 + (szz-sxx)^2 )
+             + 3.0*( sxy^2 + syz^2 + sxz^2 ) );
+
+// wygladzenie do wezlow (rzut L2 z P0 na P1) - ciagla mapa kolorow w ParaView
+Sh vm, w;
+solve Smooth(vm, w) = int3d(Th)( vm*w ) - int3d(Th)( vm0*w );
+
+// ---------- 7. Kontrola z teoria belki Eulera-Bernoulliego ----------
+real I    = B*H^3/12.0;               // moment bezwladnosci [mm^4]
+real dTeo = F*L^3/(3.0*E*I);          // ugiecie konca [mm]
+real sTeo = F*L*(H/2.0)/I;            // naprezenie gnace w utwierdzeniu [MPa]
+real dMes = -uz(L, B/2, H/2);
+cout << "Ugiecie konca:      MES = " << dMes << " mm,  teoria = " << dTeo << " mm" << endl;
+cout << "Max sigma_vm (MES): " << vm[].max << " MPa,  teoria = " << sTeo << " MPa" << endl;
+
+// ---------- 8. Zapis do VTU (ParaView) ----------
+int[int] order = [1, 1];   // 1 = wartosci w wezlach dla obu pol
+savevtk(plik, Th, [ux, uy, uz], vm, dataname = "u sigma_vm", order = order);
+
+cout << "Zapisano plik: " << plik << endl;
+cout << "----------------------------------------------------------" << endl;

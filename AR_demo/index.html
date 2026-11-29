@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belka wspornikowa — wynik MES w AR</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f4f4f4; color: #222; }
+  header { padding: 12px 16px; background: #1f3864; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px; }
+  model-viewer { width: 100%; height: 60vh; min-height: 340px; background: #e9ecef; border-radius: 8px; }
+  .legend { margin-top: 10px; background: #fff; border-radius: 8px; padding: 8px; }
+  .legend img { width: 100%; max-width: 700px; display: block; margin: 0 auto; }
+  .info { font-size: 14px; line-height: 1.45; margin-top: 10px; }
+  .info code { background: #e3e3e3; padding: 1px 4px; border-radius: 3px; }
+  .hint { font-size: 13px; color: #555; margin-top: 8px; }
+  .btn { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+         background: #1f3864; color: #fff; border: none; border-radius: 20px; padding: 10px 18px; font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Belka wspornikowa 100 × 10 × 10 mm — naprężenia von Misesa</h1>
+  <p>Laboratorium rzeczywistości wirtualnej i rozszerzonej · zjazd 1 · próba AR</p>
+</header>
+<main>
+  <model-viewer
+    src="belka_konsolowa.glb"
+    ios-src="belka_konsolowa.usdz"
+    alt="Belka wspornikowa z mapą naprężeń von Misesa"
+    ar
+    ar-modes="scene-viewer quick-look webxr"
+    ar-scale="fixed"
+    camera-controls
+    auto-rotate
+    shadow-intensity="1"
+    exposure="1"
+    camera-orbit="35deg 70deg auto">
+    <button slot="ar-button" class="btn">Zobacz w AR na stole</button>
+  </model-viewer>
+
+  <div class="legend"><img src="legenda.png" alt="Legenda: skala kolorów naprężeń von Misesa od 3 do 288 MPa"></div>
+
+  <div class="info">
+    <b>Co oglądasz:</b> stalowa belka utwierdzona na jednym końcu i obciążona siłą 500 N na drugim —
+    ta sama, którą policzyłeś w FreeFEM. Kolor powierzchni to naprężenie zredukowane von Misesa
+    (niebieski — niskie, czerwony — wysokie). Model w AR ma prawdziwy rozmiar: 10 cm długości.
+  </div>
+  <div class="info">
+    <b>Skąd się wziął:</b> FreeFEM (<code>.vtu</code>) → powierzchnia i mapa kolorów (<code>.ply</code>)
+    → <code>.glb</code> / <code>.usdz</code> → ta strona (<code>&lt;model-viewer&gt;</code>) → Twój telefon.
+    Na zjeździe 2 przejdziesz tę drogę sam, w Blenderze, z własnym plikiem <code>wynik_01.ply</code>.
+  </div>
+  <p class="hint">Android: Chrome z ARCore · iPhone: Safari (AR Quick Look). Jeśli przycisk AR się nie pojawia,
+  telefon nie obsługuje AR — model nadal można obracać palcem.</p>
+</main>
+</body>
+</html>
