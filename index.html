@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wynik MES w AR</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f4f4f4; color: #222; }
+  header { padding: 12px 16px; background: #1f3864; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  main { max-width: 900px; margin: 0 auto; padding: 12px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; color: #1f3864; }
+  model-viewer { width: 100%; height: 55vh; min-height: 320px; background: #e9ecef; border-radius: 8px; }
+  .legend { margin-top: 10px; background: #fff; border-radius: 8px; padding: 8px; }
+  .legend img { width: 100%; max-width: 700px; display: block; margin: 0 auto; }
+  .info { font-size: 14px; line-height: 1.45; margin-top: 10px; }
+  .hint { font-size: 13px; color: #555; margin-top: 8px; }
+  .btn { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+         background: #1f3864; color: #fff; border: none; border-radius: 20px; padding: 10px 18px; font-size: 15px; }
+  .hotspot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: #c00; padding: 0; }
+  .hotspot-label { background: #fff; border-radius: 4px; padding: 3px 7px; font-size: 13px; white-space: nowrap;
+                   box-shadow: 0 1px 4px rgba(0,0,0,.3); transform: translate(10px, -10px); }
+</style>
+</head>
+<body>
+<header>
+  <!-- E: wpisz własny tytuł i swoje imię i nazwisko -->
+  <h1>TU WPISZ TYTUŁ</h1>
+  <p>Imię Nazwisko · Laboratorium rzeczywistości wirtualnej i rozszerzonej</p>
+</header>
+<main>
+
+  <h2>Model 1 — naprężenia</h2>
+  <!-- C: src = wynik_02.glb;  F: zmień na wynik_03_scena.glb -->
+  <model-viewer
+    src="wynik_02.glb"
+    ios-src="wynik_02.usdz"
+    alt="Belka wspornikowa z mapą naprężeń von Misesa"
+    ar
+    ar-modes="scene-viewer quick-look webxr"
+    ar-scale="fixed"
+    camera-controls
+    shadow-intensity="1"
+    exposure="1"
+    camera-orbit="35deg 70deg auto">
+    <button slot="ar-button" class="btn">Zobacz w AR na stole</button>
+
+    <!-- Dla chętnych: hotspot przy maksimum naprężeń. Usuń dwie linie z wykrzyknikami (otwierającą i zamykającą).
+    <button class="hotspot" slot="hotspot-max" data-position="0.002 0.010 -0.005" data-normal="0 1 0">
+      <div class="hotspot-label">Maks. 288 MPa</div>
+    </button>
+    -->
+  </model-viewer>
+
+  <div class="legend"><img src="legenda.png" alt="Legenda: skala kolorów naprężeń von Misesa"></div>
+
+  <!-- E: napisz dwa-trzy zdania własnymi słowami -->
+  <div class="info">
+    <b>Co oglądasz:</b> TU WPISZ — jaka belka, jak jest utwierdzona i obciążona, co oznaczają kolory.
+  </div>
+  <div class="info">
+    <b>Gdzie jest maksimum i dlaczego:</b> TU WPISZ.
+  </div>
+
+  <h2>Model 2 — animacja ugięcia (przemieszczenia ×10)</h2>
+  <!-- G: wgraj wynik_04_animacja.glb; do tego czasu to pole jest puste -->
+  <model-viewer
+    src="wynik_04_animacja.glb"
+    alt="Animacja ugięcia belki wspornikowej"
+    ar
+    ar-modes="scene-viewer webxr quick-look"
+    ar-scale="fixed"
+    camera-controls
+    autoplay
+    shadow-intensity="1"
+    camera-orbit="0deg 80deg auto">
+    <button slot="ar-button" class="btn">Zobacz w AR na stole</button>
+  </model-viewer>
+
+  <p class="hint">Android: Chrome z „Usługami Google Play dla AR” · iPhone: Safari (AR Quick Look).
+  Białe tło = podgląd 3D — przełącz u góry na AR.</p>
+</main>
+</body>
+</html>
